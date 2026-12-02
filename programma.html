@@ -40,11 +40,12 @@
       <h2 id="titolo-eventi">Gli appuntamenti</h2>
       <p id="stato-eventi" class="stato-eventi" role="status">Caricamento del programma…</p>
       <div class="event-grid" id="elenco-eventi"></div>
-      </div>
     </section>
   </main>
 
   <footer class="site-footer"><div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script>
   const statoEl = document.getElementById('stato-eventi');
   const grigliaEl = document.getElementById('elenco-eventi');
@@ -55,17 +56,34 @@
     statoEl.setAttribute('role', errore ? 'alert' : 'status');
   }
 
-  // Legge un file JSON; in caso di problemi lancia un errore con il nome del file.
-  async function caricaJSON(file) {
-    try {
-      const risposta = await fetch(file);
-      if (!risposta.ok) throw new Error('HTTP ' + risposta.status);
-      const dati = await risposta.json();
-      if (!Array.isArray(dati)) throw new Error('formato non valido');
-      return dati;
-    } catch (e) {
-      throw new Error(file);
-    }
+  // Indirizzi dei due CSV pubblicati dal foglio Google
+  // Indirizzi dei due CSV pubblicati dal foglio Google
+const URL_EVENTI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2VWRowPfuX1h7iAJl3DhMnoK8tDFaXbIdcb0voTs7W4eWZoYx3E-R3NyhNB_HjBmd02/pub?gid=1105890425&single=true&output=csv';
+const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2VWRowPfuX1h7iAJl3DhMnoK8tDFaXbIdcb0voTs7W4eWZoYx3E-R3NyhNB_HjBmd02/pub?gid=502732027&single=true&output=csv';
+  // Legge un CSV con Papa Parse; in caso di problemi lancia un errore con il nome del file.
+  function caricaCSV(url, nome, campiRichiesti) {
+    return new Promise((resolve, reject) => {
+      try {
+        Papa.parse(url, {
+          download: true,
+          header: true,
+          skipEmptyLines: 'greedy',
+          transformHeader: intestazione => intestazione.trim(),
+          transform: valore => valore.trim(),
+          complete: esito => {
+            const campi = esito.meta.fields || [];
+            if (campiRichiesti.every(c => campi.includes(c))) {
+              resolve(esito.data);
+            } else {
+              reject(new Error(nome));
+            }
+          },
+          error: () => reject(new Error(nome))
+        });
+      } catch (e) {
+        reject(new Error(nome));
+      }
+    });
   }
 
   function formattaData(iso) {
@@ -118,8 +136,8 @@
   async function avvia() {
     try {
       const [eventi, sedi] = await Promise.all([
-        caricaJSON('eventi.json'),
-        caricaJSON('sedi.json')
+        caricaCSV(URL_EVENTI, 'eventi.csv', ['id', 'titolo', 'sede_id']),
+        caricaCSV(URL_SEDI, 'sedi.csv', ['id', 'nome'])
       ]);
 
       if (eventi.length === 0) {
