@@ -37,3 +37,24 @@ Ho modificato io i file:
   - `progettazione/resoconto-ai.md`: ho aggiunto il resoconto di questa seconda sessione.
 ### 2.5
 Ho verificato con Live Preview che `programma.html` carichi correttamente le sei schede degli appuntamenti dai CSV pubblicati su Google Fogli, associando i nomi delle sedi tramite `sede_id`, e ho controllato i casi di errore e di «Sede da definire».
+
+## Sessione 3
+
+### 3.1
+Ho chiesto all'AI come generare da Supabase la galleria e le schede delle sedi in `info.html`, con messaggi di caricamento, nessuna sede ed errore; di spiegarmi i passaggi con più dettaglio; come sostituire la mappa uMap con Leaflet, con un marcatore per ogni sede; e di aggiornare `dati/SCHEMA.md` ai dati su Supabase.
+### 3.2
+Ho completato autonomamente e senza l'uso dell'AI [le tabelle `eventi` e `sedi` su Supabase, le regole di sola lettura, la lettura da Supabase in `programma.html`; i nuovi campi di `sedi`: `luogo`, `immagine`, `immagine_alt`, `link_indicazioni`, `latitudine`, `longitudine`].
+### 3.3
+Ho usato il codice proposto dall'AI:
+  - galleria e schede: script `caricaSedi` con `Promise.all` su `sedi` ed `eventi`, `createElement` e `textContent`, filtro degli eventi per `sede_id`, Swiper avviato solo dopo l'arrivo delle fotografie (contenitore con `hidden` e `id="galleria-sedi"`);
+  - mappa: Leaflet da CDN, un marcatore per sede da `latitudine` e `longitudine` nell'ordine `[latitudine, longitudine]`, `fitBounds`, attribuzione OpenStreetMap, contenitore `#mappa-sedi` con altezza nel CSS;
+  - documentazione: `dati/SCHEMA.md` con tabelle Supabase, tipi `number`, chiave esterna, sola lettura, nuovi campi di `sedi` e diagramma ER.
+### 3.4
+Ho modificato io i file:
+  - `info.html`: ho aggiunto il CSS e lo script di Leaflet, sostituito `iframe` uMap e collegamento a schermo intero con `#mappa-sedi`, aggiunto `hidden` e `id` al contenitore Swiper e inserito lo script `caricaSedi` dopo quello di Supabase; non ho usato `galleria.js`, perché i suoi selettori non corrispondono alla pagina;
+  - `style.css`: ho chiuso il commento `/* ` rimasto aperto in fondo, aggiunto le regole per `h4` e per i link nelle schede, sostituito `.map-embed iframe` con `#mappa-sedi` (altezza e `z-index: 0`, perché la mappa non copra l'intestazione fissa);
+  - `dati/SCHEMA.md`: ho sostituito la versione precedente con quella aggiornata [e compilato gli esempi dei nuovi campi];
+  - `progettazione/resoconto-ai.md`: ho aggiunto il resoconto di questa terza sessione;
+  - [altre modifiche fatte a mano oltre a quelle suggerite].
+### 3.5
+Ho verificato con Live Preview che `info.html` mostri [la galleria con le fotografie, le frecce e il contatore; le tre schede delle sedi con indirizzo, indicazioni ed eventi ospitati; la mappa con un marcatore per sede], controllando [i nomi delle colonne di `sedi` nel Table Editor, la console del browser (F12), le regole di sola lettura su Supabase]. Problemi incontrati e soluzioni: [es. `undefined` in pagina → nome di colonna corretto; altro].
