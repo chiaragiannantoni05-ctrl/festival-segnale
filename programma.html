@@ -45,8 +45,13 @@
 
   <footer class="site-footer"><div class="container"><p>Segnale · Progetto didattico · Festival immaginario</p></div></footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <script>
+  const SUPABASE_URL = 'https://ifyxvlgwalrfwzhcnnry.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_zOHcAohNUppZGLAP5cmjMw_3YJiTNo_';
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
   const statoEl = document.getElementById('stato-eventi');
   const grigliaEl = document.getElementById('elenco-eventi');
 
@@ -54,36 +59,6 @@
     statoEl.textContent = testo;
     statoEl.hidden = false;
     statoEl.setAttribute('role', errore ? 'alert' : 'status');
-  }
-
-  // Indirizzi dei due CSV pubblicati dal foglio Google
-  // Indirizzi dei due CSV pubblicati dal foglio Google
-const URL_EVENTI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2VWRowPfuX1h7iAJl3DhMnoK8tDFaXbIdcb0voTs7W4eWZoYx3E-R3NyhNB_HjBmd02/pub?gid=1105890425&single=true&output=csv';
-const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2VWRowPfuX1h7iAJl3DhMnoK8tDFaXbIdcb0voTs7W4eWZoYx3E-R3NyhNB_HjBmd02/pub?gid=502732027&single=true&output=csv';
-  // Legge un CSV con Papa Parse; in caso di problemi lancia un errore con il nome del file.
-  function caricaCSV(url, nome, campiRichiesti) {
-    return new Promise((resolve, reject) => {
-      try {
-        Papa.parse(url, {
-          download: true,
-          header: true,
-          skipEmptyLines: 'greedy',
-          transformHeader: intestazione => intestazione.trim(),
-          transform: valore => valore.trim(),
-          complete: esito => {
-            const campi = esito.meta.fields || [];
-            if (campiRichiesti.every(c => campi.includes(c))) {
-              resolve(esito.data);
-            } else {
-              reject(new Error(nome));
-            }
-          },
-          error: () => reject(new Error(nome))
-        });
-      } catch (e) {
-        reject(new Error(nome));
-      }
-    });
   }
 
   function formattaData(iso) {
@@ -110,7 +85,7 @@ const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2V
     const scheda = crea('article', 'event-card');
 
     const img = document.createElement('img');
-    img.src = evento.immagine;
+    img.src = evento.immagine || '';
     img.alt = evento.immagine_alt || '';
     img.width = 900;
     img.height = 600;
@@ -135,10 +110,16 @@ const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2V
 
   async function avvia() {
     try {
-      const [eventi, sedi] = await Promise.all([
-        caricaCSV(URL_EVENTI, 'eventi.csv', ['id', 'titolo', 'sede_id']),
-        caricaCSV(URL_SEDI, 'sedi.csv', ['id', 'nome'])
+      const [risEventi, risSedi] = await Promise.all([
+        db.from('eventi').select('*').order('id', { ascending: true }),
+        db.from('sedi').select('*')
       ]);
+
+      if (risEventi.error) throw new Error('eventi');
+      if (risSedi.error) throw new Error('sedi');
+
+      const eventi = risEventi.data || [];
+      const sedi = risSedi.data || [];
 
       if (eventi.length === 0) {
         mostraMessaggio('Al momento non ci sono eventi in programma.');
@@ -150,7 +131,7 @@ const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2V
       statoEl.hidden = true;
     } catch (errore) {
       mostraMessaggio(
-        `Non riesco a leggere il file ${errore.message}. Riprova più tardi.`,
+        `Non riesco a leggere i dati (${errore.message}). Riprova più tardi.`,
         true
       );
     }
@@ -158,5 +139,3 @@ const URL_SEDI = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSylhVjLa81C2V
 
   avvia();
 </script>
-</body>
-</html>
